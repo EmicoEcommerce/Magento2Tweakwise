@@ -89,6 +89,7 @@
     </type>
     <type name="Magento\Framework\View\Page\Config">
         <plugin name="tweakwise-magento2tweakwise" type="Tweakwise\Magento2Tweakwise\Model\Seo\Robots\Plugin" />
+        <plugin name="tweakwise-magento2tweakwise-assistant-search" type="Tweakwise\Magento2Tweakwise\Model\Seo\Robots\AssistantSearchPlugin" />
     </type>
     <!-- Add meta of custom fields to data provider -->
     <type name="Magento\Catalog\Model\Category\DataProvider">

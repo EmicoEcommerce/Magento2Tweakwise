@@ -20,6 +20,7 @@ vm.runInNewContext(source, {
     },
     document,
     window,
+    URL,
     URLSearchParams,
     AbortController,
     fetch: (...args) => global.fetchMock(...args)
@@ -351,6 +352,101 @@ test('reset clears the conversation and restores the results from before it', ()
     expect(state.open).toBe(true);
     expect(threadTexts(widget)).toEqual([]);
     expect(widget.navigated).toEqual(['https://magento.test/category/?product_list_order=name']);
+});
+
+test('a conversation from another page is not continued', () => {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        messages: [{role: 'user', content: 'red shoes'}, {role: 'assistant', content: 'Here are red shoes'}],
+        history: [{id: 'h1'}],
+        open: true,
+        startUrl: 'https://magento.test/other-category/',
+        contextHash: 'other-hash',
+        revealPending: false
+    }));
+    global.fetchMock.mockReturnValue(deferred().promise);
+
+    const widget = createWidget();
+
+    expect(threadTexts(widget)).toEqual([]);
+    expect(widget.ui.panel.prop('hidden')).toBe(true);
+    const state = JSON.parse(window.sessionStorage.getItem(STORAGE_KEY));
+    expect(state.messages).toEqual([]);
+    expect(state.startUrl).toBe(null);
+    expect(state.contextHash).toBe('hash');
+
+    type(widget, 'blue shoes');
+    pressEnter(widget);
+    const payload = JSON.parse(global.fetchMock.mock.calls[0][1].body.get('payload'));
+    expect(payload.messages).toEqual([{role: 'user', content: 'blue shoes'}]);
+    expect(payload.history).toEqual([]);
+});
+
+test('a result loaded by the assistant on another page continues the conversation', () => {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        messages: [{role: 'user', content: 'red shoes'}, {role: 'assistant', content: 'Here are red shoes'}],
+        history: [{id: 'h1'}],
+        open: true,
+        startUrl: 'https://magento.test/other-category/',
+        contextHash: 'other-hash',
+        revealPending: true
+    }));
+
+    const widget = createWidget();
+    widget._stopReveal();
+
+    expect(threadTexts(widget)).toEqual(['red shoes', 'Here are red shoes']);
+    const state = JSON.parse(window.sessionStorage.getItem(STORAGE_KEY));
+    expect(state.history).toEqual([{id: 'h1'}]);
+    expect(state.startUrl).toBe('https://magento.test/other-category/');
+    expect(state.contextHash).toBe('hash');
+});
+
+test('reset to the start page of another category keeps the panel open there', () => {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        messages: [{role: 'user', content: 'red shoes'}],
+        history: [{id: 'h1'}],
+        open: true,
+        startUrl: 'https://magento.test/other-category/',
+        contextHash: 'hash'
+    }));
+    createWidget().ui.reset.trigger('click');
+
+    const widget = createWidget({context: {hash: 'other-hash'}});
+
+    expect(widget.ui.panel.prop('hidden')).toBe(false);
+    expect(JSON.parse(window.sessionStorage.getItem(STORAGE_KEY)).contextHash).toBe('other-hash');
+});
+
+test('path slug results keep the slug url of the ajax response', async () => {
+    global.fetchMock.mockReturnValue(jsonResponse(200, {
+        messages: [{role: 'assistant', content: 'Found it'}],
+        history: [],
+        searchTerm: 'jackets',
+        url: 'https://magento.test/category/?q=jackets&kleur%5B%5D=Paars',
+        filters: {q: 'jackets', kleur: ['Paars']},
+        ajax: true
+    }));
+    const widget = createWidget();
+    $('#facet-filter-form').html('<input type="hidden" name="__tw_hash" value="hash">');
+    $('#facet-filter-form').data('tweakwiseNavigationForm', {
+        options: {ajaxFilters: true, ajaxEndpoint: '/tweakwise/ajax/navigation', ajaxCache: true, urlStrategy: 'path'},
+        _startLoader: jest.fn(),
+        _stopLoader: jest.fn(),
+        _updateBlocks: jest.fn(),
+        _updateCanonical: jest.fn()
+    });
+    const ajax = jest.spyOn($, 'ajax').mockImplementation(
+        () => $.Deferred().resolve({html: '<div></div>', url: 'category/kleur/paars?q=jackets'})
+    );
+    type(widget, 'purple jackets');
+    pressEnter(widget);
+    await flush();
+    await flush();
+
+    expect(window.location.pathname).toBe('/category/kleur/paars');
+    expect(window.location.search).toBe('?q=jackets');
+    expect(widget.navigated).toEqual([]);
+    ajax.mockRestore();
 });
 
 test('reset aborts a pending request', () => {

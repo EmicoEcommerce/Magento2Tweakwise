@@ -50,6 +50,7 @@ define([
                 close: this.element.find('[data-role="tw-assistant-close"]')
             };
             this.state = this._loadState();
+            this._syncPageContext();
             this._bind();
             this._renderMessages();
 
@@ -103,7 +104,21 @@ define([
         // ------- State
 
         _emptyState: function () {
-            return {messages: [], history: [], open: false, startUrl: null, revealPending: false};
+            return {messages: [], history: [], open: false, startUrl: null, revealPending: false, contextHash: null};
+        },
+
+        /**
+         * A conversation belongs to the page it was started on. It continues on another page only when the
+         * assistant loaded that page as its result.
+         */
+        _syncPageContext: function () {
+            const contextHash = this.options.context.hash || null;
+            if (this.state.contextHash && this.state.contextHash !== contextHash && !this.state.revealPending) {
+                this.state = this._emptyState();
+            }
+
+            this.state.contextHash = contextHash;
+            this._saveState();
         },
 
         _loadState: function () {
@@ -152,16 +167,21 @@ define([
 
         _reset: function () {
             const startUrl = this.state.startUrl;
+            const navigate = startUrl && startUrl !== window.location.href;
             this._abort();
             this._stopReveal();
-            this.state = $.extend(this._emptyState(), {open: true});
+            // The start page adopts the cleared conversation, so the panel stays open there
+            this.state = $.extend(this._emptyState(), {
+                open: true,
+                contextHash: navigate ? null : this.options.context.hash || null
+            });
             this._saveState();
             this._hideError();
             this._renderMessages();
             this.ui.input.val('');
             this._setPending(false);
 
-            if (startUrl && startUrl !== window.location.href) {
+            if (navigate) {
                 this._navigate(startUrl);
                 return;
             }
@@ -328,7 +348,11 @@ define([
                     return;
                 }
 
-                window.history.pushState({html: response.html, canonical: response.canonical}, '', data.url);
+                window.history.pushState(
+                    {html: response.html, canonical: response.canonical},
+                    '',
+                    this._getResultUrl(data, response, navigation)
+                );
                 $(this.options.searchInputSelector).val(data.searchTerm || '');
                 navigation._updateBlocks(response.html);
                 navigation._updateCanonical(response.canonical);
@@ -357,6 +381,17 @@ define([
             this._setPending(false);
             this._renderMessages();
             this._revealLastMessage();
+        },
+
+        /**
+         * With path slugs the ajax response has the slug url of the result, the mapped url uses query parameters.
+         */
+        _getResultUrl: function (data, response, navigation) {
+            if (navigation.options.urlStrategy !== 'path' || this.options.context.type !== 'category' || !response.url) {
+                return data.url;
+            }
+
+            return new URL(response.url, window.location.origin).toString();
         },
 
         _navigate: function (url) {

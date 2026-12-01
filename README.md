@@ -156,7 +156,8 @@ Behaviour:
   (Tweakwise `navigation-search` with the category id), like the Tweakwise demoshop. The shopper stays on the category
   page and is not sent to the store wide search results page, so this also works when Tweakwise search is disabled.
   Filter links and the browser URL keep the search term, also with the "SEO path slug" URL strategy and without AJAX
-  filtering. A `q` parameter on category pages is only applied when the assistant is enabled.
+  filtering. A `q` parameter on category pages is only applied when the assistant is enabled. Category pages with a
+  search term get `NOINDEX` robots, so search terms do not create indexable copies of the category page.
 - Search banners: when the assistant searches within a category, the Tweakwise search banners for that term are shown
   on the category page (container top, list top and products top), like the Tweakwise demoshop. Normal category pages
   never show search banners. With Tweakwise search enabled this follows "Searchbanners enabled"; without Tweakwise
@@ -164,7 +165,9 @@ Behaviour:
 - When an assistant result has no products and thereby no filters, the layered navigation block is still rendered with
   only the assistant, so the shopper can continue the conversation or reset it.
 - The conversation (messages, history, open state and the URL from before the conversation) is stored in `sessionStorage`
-  only. "Reset" clears it and returns to the results from before the conversation; it is also cleared on logout.
+  only. "Reset" clears it and returns to the results from before the conversation; it is also cleared on logout. The
+  conversation belongs to the page it was started on: it continues on a page loaded as assistant result, but on any
+  other category or search page the assistant starts a new conversation.
 - Only the latest 40 messages are sent to Tweakwise. Shopper messages are limited to 1000 characters; assistant answers
   are not limited.
 - Message content and history are never logged; only the status code, duration and an error reference are logged.

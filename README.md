@@ -119,7 +119,8 @@ The product list is loaded via the merchandising builder only if the following c
 When the product list is loaded in such a manner the result will not be cacheable. This has consequences for server load keep this in mind.
     
 #### AI Shopping Assistant
-1) Enabled (store view scope, default No): show the Tweakwise AI Shopping Assistant on category and search pages (Luma).
+1) Enabled (store view scope, default No): show the Tweakwise AI Shopping Assistant on category and search pages (Luma, and Hyvä
+   through `tweakwise/magento2-tweakwise-hyva`).
 
 The assistant is rendered as the first item of the layered navigation, above the selected filters and the filter list, like the
 [Tweakwise demoshop](https://demo.tweakwise.com/). Clicking the entry card replaces the filter list with the assistant panel;

@@ -167,7 +167,7 @@ Behaviour:
 - The conversation (messages, history, open state and the URL from before the conversation) is stored in `sessionStorage`
   only. "Reset" clears it and returns to the results from before the conversation; it is also cleared on logout. The
   conversation belongs to the page it was started on: it continues on a page loaded as assistant result, but on any
-  other category or search page the assistant starts a new conversation.
+  other category or search page (including a new search) the assistant starts a new conversation.
 - Only the latest 40 messages are sent to Tweakwise. Shopper messages are limited to 1000 characters; assistant answers
   are not limited.
 - Message content and history are never logged; only the status code, duration and an error reference are logged.

@@ -360,7 +360,7 @@ test('a conversation from another page is not continued', () => {
         history: [{id: 'h1'}],
         open: true,
         startUrl: 'https://magento.test/other-category/',
-        contextHash: 'other-hash',
+        pageKey: 'other-hash',
         revealPending: false
     }));
     global.fetchMock.mockReturnValue(deferred().promise);
@@ -372,7 +372,7 @@ test('a conversation from another page is not continued', () => {
     const state = JSON.parse(window.sessionStorage.getItem(STORAGE_KEY));
     expect(state.messages).toEqual([]);
     expect(state.startUrl).toBe(null);
-    expect(state.contextHash).toBe('hash');
+    expect(state.pageKey).toBe('hash');
 
     type(widget, 'blue shoes');
     pressEnter(widget);
@@ -387,7 +387,7 @@ test('a result loaded by the assistant on another page continues the conversatio
         history: [{id: 'h1'}],
         open: true,
         startUrl: 'https://magento.test/other-category/',
-        contextHash: 'other-hash',
+        pageKey: 'other-hash',
         revealPending: true
     }));
 
@@ -398,7 +398,50 @@ test('a result loaded by the assistant on another page continues the conversatio
     const state = JSON.parse(window.sessionStorage.getItem(STORAGE_KEY));
     expect(state.history).toEqual([{id: 'h1'}]);
     expect(state.startUrl).toBe('https://magento.test/other-category/');
-    expect(state.contextHash).toBe('hash');
+    expect(state.pageKey).toBe('hash');
+});
+
+test('a new search on the search page does not continue the conversation of the previous search', () => {
+    const search = {type: 'search', categoryId: 0, baseUrl: 'https://magento.test/catalogsearch/result/', hash: 'search-hash'};
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        messages: [{role: 'user', content: 'red ones'}, {role: 'assistant', content: 'Here are red shoes'}],
+        history: [{id: 'h1'}],
+        open: true,
+        startUrl: 'https://magento.test/catalogsearch/result/?q=shoes'
+    }));
+    createWidget({context: search, searchTerm: 'shoes'});
+
+    const widget = createWidget({context: search, searchTerm: 'jackets'});
+
+    expect(threadTexts(widget)).toEqual([]);
+    expect(JSON.parse(window.sessionStorage.getItem(STORAGE_KEY)).history).toEqual([]);
+});
+
+test('the search page keeps the conversation of the same search', () => {
+    const search = {type: 'search', categoryId: 0, baseUrl: 'https://magento.test/catalogsearch/result/', hash: 'search-hash'};
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        messages: [{role: 'user', content: 'red ones'}, {role: 'assistant', content: 'Here are red shoes'}],
+        history: [{id: 'h1'}],
+        open: true
+    }));
+    createWidget({context: search, searchTerm: 'shoes'});
+
+    const widget = createWidget({context: search, searchTerm: 'shoes'});
+
+    expect(threadTexts(widget)).toEqual(['red ones', 'Here are red shoes']);
+});
+
+test('a search term the assistant set without re-rendering belongs to the conversation', async () => {
+    const search = {type: 'search', categoryId: 0, baseUrl: 'https://magento.test/catalogsearch/result/', hash: 'search-hash'};
+    const widget = createWidget({context: search, searchTerm: 'shoes'});
+    widget._finishWhenNotRendered({searchTerm: 'red shoes'});
+    widget._stopReveal();
+
+    widget.state.messages = [{role: 'user', content: 'red ones'}];
+    widget._saveState();
+    const reloaded = createWidget({context: search, searchTerm: 'red shoes'});
+
+    expect(threadTexts(reloaded)).toEqual(['red ones']);
 });
 
 test('reset to the start page of another category keeps the panel open there', () => {
@@ -407,14 +450,14 @@ test('reset to the start page of another category keeps the panel open there', (
         history: [{id: 'h1'}],
         open: true,
         startUrl: 'https://magento.test/other-category/',
-        contextHash: 'hash'
+        pageKey: 'hash'
     }));
     createWidget().ui.reset.trigger('click');
 
     const widget = createWidget({context: {hash: 'other-hash'}});
 
     expect(widget.ui.panel.prop('hidden')).toBe(false);
-    expect(JSON.parse(window.sessionStorage.getItem(STORAGE_KEY)).contextHash).toBe('other-hash');
+    expect(JSON.parse(window.sessionStorage.getItem(STORAGE_KEY)).pageKey).toBe('other-hash');
 });
 
 test('path slug results keep the slug url of the ajax response', async () => {

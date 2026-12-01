@@ -104,7 +104,7 @@ define([
         // ------- State
 
         _emptyState: function () {
-            return {messages: [], history: [], open: false, startUrl: null, revealPending: false, contextHash: null};
+            return {messages: [], history: [], open: false, startUrl: null, revealPending: false, pageKey: null};
         },
 
         /**
@@ -112,13 +112,26 @@ define([
          * assistant loaded that page as its result.
          */
         _syncPageContext: function () {
-            const contextHash = this.options.context.hash || null;
-            if (this.state.contextHash && this.state.contextHash !== contextHash && !this.state.revealPending) {
+            const pageKey = this._getPageKey();
+            if (this.state.pageKey && this.state.pageKey !== pageKey && !this.state.revealPending) {
                 this.state = this._emptyState();
             }
 
-            this.state.contextHash = contextHash;
+            this.state.pageKey = pageKey;
             this._saveState();
+        },
+
+        /**
+         * The signed context is the same for every search, so the search term identifies a search results page.
+         * On category pages only the assistant adds a search term, so it stays part of the same page.
+         */
+        _getPageKey: function () {
+            const context = this.options.context || {};
+            if (!context.hash) {
+                return null;
+            }
+
+            return context.type === 'search' ? context.hash + '|' + (this.options.searchTerm || '') : context.hash;
         },
 
         _loadState: function () {
@@ -173,7 +186,7 @@ define([
             // The start page adopts the cleared conversation, so the panel stays open there
             this.state = $.extend(this._emptyState(), {
                 open: true,
-                contextHash: navigate ? null : this.options.context.hash || null
+                pageKey: navigate ? null : this._getPageKey()
             });
             this._saveState();
             this._hideError();
@@ -376,6 +389,7 @@ define([
             }
 
             this.options.searchTerm = data.searchTerm || null;
+            this.state.pageKey = this._getPageKey();
             this.state.revealPending = false;
             this._saveState();
             this._setPending(false);

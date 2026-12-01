@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tweakwise\Magento2Tweakwise\ViewModel;
 
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Serialize\Serializer\JsonHexTag;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\LayoutInterface;
@@ -14,6 +13,7 @@ use Tweakwise\Magento2Tweakwise\Api\Data\EventInterface;
 use Tweakwise\Magento2Tweakwise\Api\Data\TagInterface;
 use Tweakwise\Magento2Tweakwise\Model\Analytics\RecommendationImpressionCollector;
 use Tweakwise\Magento2Tweakwise\Model\Config;
+use Tweakwise\Magento2Tweakwise\Model\Serializer\JsonHexAll;
 
 /**
  * Class PersonalMerchandisingAnalytics
@@ -28,7 +28,7 @@ class PersonalMerchandisingAnalytics implements ArgumentInterface
         private readonly Config $tweakwiseConfig,
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestInterface $request,
-        private readonly JsonHexTag $jsonSerializer,
+        private readonly JsonHexAll $jsonSerializer,
         private readonly LayoutInterface $layout,
         private readonly RecommendationImpressionCollector $impressionCollector,
     ) {

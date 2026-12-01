@@ -7,7 +7,6 @@ namespace Tweakwise\Test\Unit\ViewModel;
 use Emico\CodeCept\Test\Unit;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Serialize\Serializer\Json;
-use Magento\Framework\Serialize\Serializer\JsonHexTag;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -19,6 +18,7 @@ use Tweakwise\Magento2Tweakwise\Api\Data\EventInterface;
 use Tweakwise\Magento2Tweakwise\Api\Data\TagInterface;
 use Tweakwise\Magento2Tweakwise\Model\Analytics\RecommendationImpressionCollector;
 use Tweakwise\Magento2Tweakwise\Model\Config;
+use Tweakwise\Magento2Tweakwise\Model\Serializer\JsonHexAll;
 use Tweakwise\Magento2Tweakwise\ViewModel\PersonalMerchandisingAnalytics;
 
 class PersonalMerchandisingAnalyticsTest extends Unit
@@ -26,14 +26,14 @@ class PersonalMerchandisingAnalyticsTest extends Unit
     use MockeryPHPUnitIntegration;
 
     private LayoutInterface&MockInterface $layout;
-    private JsonHexTag&MockInterface $jsonSerializer;
+    private JsonHexAll&MockInterface $jsonSerializer;
     private RecommendationImpressionCollector&MockInterface $impressionCollector;
     private PersonalMerchandisingAnalytics $subject;
 
     protected function _before(): void
     {
         $this->layout = Mockery::mock(LayoutInterface::class);
-        $this->jsonSerializer = Mockery::mock(JsonHexTag::class);
+        $this->jsonSerializer = Mockery::mock(JsonHexAll::class);
         $this->impressionCollector = Mockery::mock(RecommendationImpressionCollector::class);
         $this->impressionCollector->shouldReceive('getRequestIds')->andReturn([]);
 
@@ -151,6 +151,43 @@ class PersonalMerchandisingAnalyticsTest extends Unit
 
         $this->assertStringNotContainsString('<', $eventsData);
         $this->assertStringNotContainsString('>', $eventsData);
+        $this->assertSame($searchQuery, json_decode($eventsData, true)[0]['value']);
+    }
+
+    /**
+     * Templates may print the events data inside a single-quoted HTML attribute (e.g. a theme override
+     * of the Hyvä analytics template), so quotes and ampersands must not appear literally either.
+     */
+    public function testGetEventsDataEncodesQuotesAndAmpersandsInTagValues(): void
+    {
+        $impressionCollector = Mockery::mock(RecommendationImpressionCollector::class);
+        $impressionCollector->shouldReceive('getRequestIds')->andReturn([]);
+
+        $subject = new PersonalMerchandisingAnalytics(
+            Mockery::mock(Config::class),
+            Mockery::mock(StoreManagerInterface::class),
+            Mockery::mock(RequestInterface::class),
+            $this->createDeclaredJsonSerializer(),
+            $this->layout,
+            $impressionCollector
+        );
+
+        $searchQuery = 'x\' onmouseover=\'alert(1)&quot;+alert(2)+&quot;"';
+        $searchTag = Mockery::mock(TagInterface::class);
+        $searchTag->shouldReceive('get')->once()->andReturn($searchQuery);
+
+        $block = Mockery::mock(AbstractBlock::class);
+        $block->shouldReceive('getData')->once()->with('data_layer')->andReturn(['search' => $searchTag]);
+        $block->shouldReceive('getData')->once()->with('data_layer_events')->andReturn([]);
+
+        $this->layout->shouldReceive('getBlock')->once()->with('tweakwise.analytics')->andReturn($block);
+
+        $eventsData = $subject->getEventsData('req-1');
+
+        $this->assertStringNotContainsString("'", $eventsData);
+        $this->assertStringNotContainsString('&', $eventsData);
+        $this->assertStringContainsString('"value":"x\u0027', $eventsData);
+        $this->assertStringContainsString('\u0022"', $eventsData);
         $this->assertSame($searchQuery, json_decode($eventsData, true)[0]['value']);
     }
 

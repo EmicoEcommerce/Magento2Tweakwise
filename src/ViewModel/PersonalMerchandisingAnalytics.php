@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tweakwise\Magento2Tweakwise\ViewModel;
 
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Serialize\Serializer\JsonHexTag;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\LayoutInterface;
@@ -28,7 +27,6 @@ class PersonalMerchandisingAnalytics implements ArgumentInterface
         private readonly Config $tweakwiseConfig,
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestInterface $request,
-        private readonly JsonHexTag $jsonSerializer,
         private readonly LayoutInterface $layout,
         private readonly RecommendationImpressionCollector $impressionCollector,
     ) {
@@ -118,6 +116,10 @@ class PersonalMerchandisingAnalytics implements ArgumentInterface
             $eventsData[] = ['type' => 'page_impression', 'value' => 'page_impression', 'requestId' => $widgetRequestId];
         }
 
-        return $this->jsonSerializer->serialize($eventsData);
+        // Hex-encode quotes and ampersands too, so the result is also safe inside a quoted HTML attribute
+        return json_encode(
+            $eventsData,
+            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_THROW_ON_ERROR
+        );
     }
 }

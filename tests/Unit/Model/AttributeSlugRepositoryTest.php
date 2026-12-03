@@ -110,4 +110,78 @@ class AttributeSlugRepositoryTest extends Unit
 
         $this->assertSame($attributeSlug, $result);
     }
+
+    public function testSaveReusesAnUnchangedMixedCaseRowMissedByTheAttributeLookup(): void
+    {
+        $incoming = $this->slug('Royal Blue', 'royal-blue');
+        $legacyOwner = $this->slug('Royal Blue', 'royal-blue', 10);
+
+        $this->collectionFactory->shouldReceive('create')->twice()->andReturn(
+            $this->lookup('attribute', 'royal blue', null),
+            $this->lookup('slug', 'royal-blue', $legacyOwner)
+        );
+        $this->resource->shouldNotReceive('save');
+
+        $this->assertSame($legacyOwner, $this->subject->save($incoming));
+    }
+
+    public function testSaveReturnsTheLegacyOwnerOfASuffixedSlugWithoutWriting(): void
+    {
+        $incoming = $this->slug('Écru', 'ecru');
+        $incoming->setData('attribute_code', 'finish');
+        $baseOwner = $this->slug('Ecru', 'ecru', 11);
+        $legacyOwner = $this->slug('ÉCRU', 'ecru-1', 12);
+        $legacyOwner->setData('attribute_code', 'color');
+
+        $this->collectionFactory->shouldReceive('create')->times(3)->andReturn(
+            $this->lookup('attribute', 'écru', null),
+            $this->lookup('slug', 'ecru', $baseOwner),
+            $this->lookup('slug', 'ecru-1', $legacyOwner)
+        );
+        $this->resource->shouldNotReceive('save');
+
+        $result = $this->subject->save($incoming);
+
+        $this->assertSame($legacyOwner, $result);
+        $this->assertSame('color', $result->getData('attribute_code'));
+        $this->assertSame('ecru-1', $result->getSlug());
+    }
+
+    public function testSaveKeepsTheSelectedRowWhenAnotherCaseVariantOwnsTheBaseSlug(): void
+    {
+        $incoming = $this->slug('Blue', 'blue');
+        $selected = $this->slug('blue', 'old-blue', 22);
+        $legacyOwner = $this->slug('Blue', 'blue', 21);
+
+        $this->collectionFactory->shouldReceive('create')->times(3)->andReturn(
+            $this->lookup('attribute', 'blue', $selected),
+            $this->lookup('slug', 'blue', $legacyOwner),
+            $this->lookup('slug', 'blue-1', null)
+        );
+        $this->resource->shouldReceive('save')->once()->with($incoming);
+
+        $result = $this->subject->save($incoming);
+
+        $this->assertSame(22, $result->getData('id'));
+        $this->assertSame('blue-1', $result->getSlug());
+    }
+
+    private function slug(string $label, string $slug, ?int $id = null): AttributeSlug
+    {
+        $model = Mockery::mock(AttributeSlug::class)->makePartial();
+        $model->setData(['attribute' => $label, 'slug' => $slug, 'store_id' => 2, 'id' => $id]);
+        return $model;
+    }
+
+    private function lookup(string $field, string $value, ?AttributeSlug $row): Collection
+    {
+        $collection = Mockery::mock(Collection::class);
+        $collection->shouldReceive('addFieldToFilter')->once()->with($field, $value)->andReturnSelf();
+        $collection->shouldReceive('addFieldToFilter')->once()->with('store_id', '2')->andReturnSelf();
+        $collection->shouldReceive('getSize')->once()->andReturn($row === null ? 0 : 1);
+        if ($row !== null) {
+            $collection->shouldReceive('getFirstItem')->once()->andReturn($row);
+        }
+        return $collection;
+    }
 }

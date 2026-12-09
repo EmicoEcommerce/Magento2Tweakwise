@@ -54,7 +54,6 @@ class AssistantSearchPlugin
     {
         return $this->request->getFullActionName() === self::CATEGORY_ACTION
             && trim((string)$this->request->getQuery(QueryParameterStrategy::PARAM_SEARCH)) !== ''
-            && $this->config->isAssistantEnabled()
             && $this->config->isLayeredEnabled();
     }
 }

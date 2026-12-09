@@ -448,12 +448,7 @@ class PathSlugStrategy implements
      */
     private function getSearchTerm(MagentoHttpRequest $request): string
     {
-        $search = trim((string)$request->getParam(QueryParameterStrategy::PARAM_SEARCH));
-        if ($search === '' || !$this->config->isAssistantEnabled()) {
-            return '';
-        }
-
-        return $search;
+        return trim((string)$request->getParam(QueryParameterStrategy::PARAM_SEARCH));
     }
 
     /**

@@ -45,7 +45,6 @@ class AssistantTest extends Unit
     {
         $this->request = Mockery::mock(RequestInterface::class);
         $this->config = Mockery::mock(Config::class);
-        $this->config->shouldReceive('isAssistantEnabled')->andReturn(true)->byDefault();
         $this->config->shouldReceive('isPersonalMerchandisingActive')->andReturn(false)->byDefault();
         $this->client = Mockery::mock(Client::class);
         $this->formKeyValidator = Mockery::mock(FormKeyValidator::class);
@@ -67,16 +66,6 @@ class AssistantTest extends Unit
     public function _after(): void
     {
         Mockery::close();
-    }
-
-    public function testDisabledAssistantReturnsNotFound(): void
-    {
-        $this->config->shouldReceive('isAssistantEnabled')->andReturn(false);
-        $this->client->shouldNotReceive('requestAssistant');
-
-        $this->createController()->execute();
-
-        $this->assertSame(404, $this->result->code);
     }
 
     public function testInvalidFormKeyIsRejected(): void

@@ -34,7 +34,7 @@ class QueryParameterStrategyCategorySearchTest extends Unit
         $navigationRequest = $this->createNavigationRequest(ProductNavigationRequest::class);
         $navigationRequest->addCategoryFilter(12);
 
-        $this->createStrategy(true)->apply($this->createHttpRequest(['q' => 'red', 'kleur' => 'Rood']), $navigationRequest);
+        $this->createStrategy()->apply($this->createHttpRequest(['q' => 'red', 'kleur' => 'Rood']), $navigationRequest);
 
         $this->assertSame('navigation-search', $navigationRequest->getPath());
         $this->assertSame('red', $navigationRequest->getParameter('tn_q'));
@@ -46,26 +46,16 @@ class QueryParameterStrategyCategorySearchTest extends Unit
     {
         $navigationRequest = $this->createNavigationRequest(ProductNavigationRequest::class, true);
 
-        $this->createStrategy(true)->apply($this->createHttpRequest(['q' => 'red']), $navigationRequest);
+        $this->createStrategy()->apply($this->createHttpRequest(['q' => 'red']), $navigationRequest);
 
         $this->assertSame('navigation-search/grouped', $navigationRequest->getPath());
-    }
-
-    public function testSearchTermOnCategoryPageIsIgnoredWhenTheAssistantIsDisabled(): void
-    {
-        $navigationRequest = $this->createNavigationRequest(ProductNavigationRequest::class);
-
-        $this->createStrategy(false)->apply($this->createHttpRequest(['q' => 'red']), $navigationRequest);
-
-        $this->assertSame('navigation', $navigationRequest->getPath());
-        $this->assertNull($navigationRequest->getParameter('tn_q'));
     }
 
     public function testCategoryPageWithoutSearchTermUsesNavigation(): void
     {
         $navigationRequest = $this->createNavigationRequest(ProductNavigationRequest::class);
 
-        $this->createStrategy(true)->apply($this->createHttpRequest(['q' => '  ']), $navigationRequest);
+        $this->createStrategy()->apply($this->createHttpRequest(['q' => '  ']), $navigationRequest);
 
         $this->assertSame('navigation', $navigationRequest->getPath());
         $this->assertNull($navigationRequest->getParameter('tn_q'));
@@ -76,7 +66,7 @@ class QueryParameterStrategyCategorySearchTest extends Unit
         $navigationRequest = $this->createNavigationRequest(ProductSearchRequest::class);
         $navigationRequest->addCategoryFilter(2);
 
-        $this->createStrategy(false)->apply($this->createHttpRequest(['q' => 'red']), $navigationRequest);
+        $this->createStrategy()->apply($this->createHttpRequest(['q' => 'red']), $navigationRequest);
 
         $this->assertSame('navigation-search', $navigationRequest->getPath());
         $this->assertSame('red', $navigationRequest->getParameter('tn_q'));
@@ -115,10 +105,9 @@ class QueryParameterStrategyCategorySearchTest extends Unit
         return $request;
     }
 
-    private function createStrategy(bool $assistantEnabled): QueryParameterStrategy
+    private function createStrategy(): QueryParameterStrategy
     {
         $config = Mockery::mock(Config::class);
-        $config->shouldReceive('isAssistantEnabled')->andReturn($assistantEnabled);
         $config->shouldReceive('isPersonalMerchandisingActive')->andReturn(false);
 
         $searchConfig = Mockery::mock(Data::class);

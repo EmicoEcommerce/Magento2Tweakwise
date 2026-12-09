@@ -33,7 +33,6 @@ class AssistantTest extends Unit
     public function _before(): void
     {
         $this->settings = [
-            'configEnabled' => true,
             'exceptionThrown' => false,
             'layeredEnabled' => true,
             'searchEnabled' => true,
@@ -74,7 +73,6 @@ class AssistantTest extends Unit
     public static function unsupportedPages(): array
     {
         return [
-            'module setting disabled' => [['configEnabled' => false]],
             'tweakwise request failed' => [['exceptionThrown' => true]],
             'navigation disabled' => [['layeredEnabled' => false]],
             'search disabled' => [['search' => true, 'searchEnabled' => false]],
@@ -123,7 +121,6 @@ class AssistantTest extends Unit
     {
         $settings = $this->settings;
         $config = Mockery::mock(Config::class);
-        $config->shouldReceive('isAssistantEnabled')->andReturn($settings['configEnabled']);
         $config->shouldReceive('getTweakwiseExceptionThrown')->andReturn($settings['exceptionThrown']);
         $config->shouldReceive('isLayeredEnabled')->andReturn($settings['layeredEnabled']);
         $config->shouldReceive('isSearchEnabled')->andReturn($settings['searchEnabled']);

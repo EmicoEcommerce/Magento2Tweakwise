@@ -137,7 +137,7 @@ class CategoryInputProvider implements FilterFormInputProviderInterface
     private function getSearchInput(): array
     {
         $search = trim((string)$this->request->getQuery(QueryParameterStrategy::PARAM_SEARCH));
-        if ($search === '' || !$this->config->isAssistantEnabled()) {
+        if ($search === '') {
             return [];
         }
 

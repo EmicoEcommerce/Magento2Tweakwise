@@ -62,10 +62,6 @@ class Assistant implements HttpPostActionInterface, CsrfAwareActionInterface
      */
     public function execute(): Json
     {
-        if (!$this->config->isAssistantEnabled()) {
-            return $this->createResult(404, ['error' => 'disabled']);
-        }
-
         if (!$this->formKeyValidator->validate($this->request)) {
             return $this->createResult(403, ['error' => 'invalid_form_key']);
         }

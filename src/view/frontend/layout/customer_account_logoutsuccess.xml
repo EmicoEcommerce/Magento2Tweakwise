@@ -11,8 +11,7 @@
     <body>
         <referenceContainer name="before.body.end">
             <block name="tweakwise.assistant.clear"
-                   template="Tweakwise_Magento2Tweakwise::assistant/clear.phtml"
-                   ifconfig="tweakwise/assistant/enabled"/>
+                   template="Tweakwise_Magento2Tweakwise::assistant/clear.phtml"/>
         </referenceContainer>
     </body>
 </page>

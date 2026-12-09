@@ -189,7 +189,7 @@ class NavigationContext
         }
 
         // Category pages only get search banners from an AI Shopping Assistant search within the category
-        if (!$this->config->isLayeredEnabled() || !$this->config->isAssistantEnabled()) {
+        if (!$this->config->isLayeredEnabled()) {
             return false;
         }
 

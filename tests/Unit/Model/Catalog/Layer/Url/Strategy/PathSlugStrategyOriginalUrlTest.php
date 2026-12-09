@@ -45,15 +45,6 @@ class PathSlugStrategyOriginalUrlTest extends Unit
         $this->assertSame('jackets.html?p=2', $url);
     }
 
-    public function testAjaxOriginalUrlIgnoresTheSearchTermWhenTheAssistantIsDisabled(): void
-    {
-        $url = $this->createStrategy(false)->getOriginalUrl(
-            $this->createRequest(['__tw_original_url' => 'jackets.html', 'q' => 'waterproof'])
-        );
-
-        $this->assertSame('jackets.html', $url);
-    }
-
     public function testFilterLinkKeepsTheSearchTermWithoutAjax(): void
     {
         $url = $this->createStrategy()->buildFilterUrl(
@@ -66,7 +57,7 @@ class PathSlugStrategyOriginalUrlTest extends Unit
 
     public function testFilterLinkFromAFilteredPageKeepsTheSearchTermWithoutAjax(): void
     {
-        $url = $this->createStrategy(true, ['ae-color/gray'])->buildFilterUrl(
+        $url = $this->createStrategy(['ae-color/gray'])->buildFilterUrl(
             $this->createRequest(['q' => 'jacket', 'filter_path' => 'ae-color/gray'], '/men/jackets/ae-color/gray/'),
             ['ae-color/gray', 'ae-color/red']
         );
@@ -76,7 +67,7 @@ class PathSlugStrategyOriginalUrlTest extends Unit
 
     public function testClearLinkKeepsTheSearchTermWithoutAjax(): void
     {
-        $url = $this->createStrategy(true, ['ae-color/gray'])->getClearUrl(
+        $url = $this->createStrategy(['ae-color/gray'])->getClearUrl(
             $this->createRequest(['q' => 'jacket', 'filter_path' => 'ae-color/gray'], '/men/jackets/ae-color/gray/'),
             []
         );
@@ -92,16 +83,6 @@ class PathSlugStrategyOriginalUrlTest extends Unit
         );
 
         $this->assertSame('men/jackets/ae-color/gray/?q=jacket', $url);
-    }
-
-    public function testFilterLinkIgnoresTheSearchTermWhenTheAssistantIsDisabled(): void
-    {
-        $url = $this->createStrategy(false)->buildFilterUrl(
-            $this->createRequest(['q' => 'jacket'], '/men/jackets/'),
-            ['ae-color/gray']
-        );
-
-        $this->assertSame('/men/jackets/ae-color/gray/', $url);
     }
 
     /**
@@ -123,14 +104,12 @@ class PathSlugStrategyOriginalUrlTest extends Unit
     /**
      * Filters are represented by their slug path ("url-key/slug") to keep the layer out of these tests
      *
-     * @param bool $assistantEnabled
      * @param array $activeFilters
      * @return PathSlugStrategy
      */
-    private function createStrategy(bool $assistantEnabled = true, array $activeFilters = []): PathSlugStrategy
+    private function createStrategy(array $activeFilters = []): PathSlugStrategy
     {
         $config = Mockery::mock(Config::class);
-        $config->shouldReceive('isAssistantEnabled')->andReturn($assistantEnabled);
 
         $magentoUrl = Mockery::mock(UrlModel::class);
         $magentoUrl->shouldReceive('getBaseUrl')->andReturn(self::BASE_URL);

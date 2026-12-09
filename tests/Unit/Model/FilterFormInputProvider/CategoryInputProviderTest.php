@@ -33,7 +33,7 @@ class CategoryInputProviderTest extends Unit
      */
     public function testSearchTermOfTheAssistantIsKept(): void
     {
-        $input = $this->createProvider(true, true, ' jacket ')->getFilterFormInput();
+        $input = $this->createProvider(true, ' jacket ')->getFilterFormInput();
 
         $this->assertSame('jacket', $input['q']);
         $this->assertSame('hash', $input['__tw_hash']);
@@ -41,25 +41,18 @@ class CategoryInputProviderTest extends Unit
 
     public function testSearchTermIsKeptWithoutAjaxFilters(): void
     {
-        $this->assertSame(['q' => 'jacket'], $this->createProvider(false, true, 'jacket')->getFilterFormInput());
-    }
-
-    public function testSearchTermIsIgnoredWhenTheAssistantIsDisabled(): void
-    {
-        $this->assertArrayNotHasKey('q', $this->createProvider(true, false, 'jacket')->getFilterFormInput());
-        $this->assertSame([], $this->createProvider(false, false, 'jacket')->getFilterFormInput());
+        $this->assertSame(['q' => 'jacket'], $this->createProvider(false, 'jacket')->getFilterFormInput());
     }
 
     public function testEmptySearchTermIsNotAdded(): void
     {
-        $this->assertArrayNotHasKey('q', $this->createProvider(true, true, ' ')->getFilterFormInput());
+        $this->assertArrayNotHasKey('q', $this->createProvider(true, ' ')->getFilterFormInput());
     }
 
-    private function createProvider(bool $ajaxFilters, bool $assistant, ?string $search): CategoryInputProvider
+    private function createProvider(bool $ajaxFilters, ?string $search): CategoryInputProvider
     {
         $config = Mockery::mock(Config::class);
         $config->shouldReceive('isAjaxFilters')->andReturn($ajaxFilters);
-        $config->shouldReceive('isAssistantEnabled')->andReturn($assistant);
 
         $request = Mockery::mock(MagentoHttpRequest::class);
         $request->shouldReceive('getQuery')->with('q')->andReturn($search);

@@ -460,15 +460,6 @@ class Config
      * @param Store|null $store
      * @return bool
      */
-    public function isAssistantEnabled(?Store $store = null): bool
-    {
-        return (bool)$this->getStoreConfig('tweakwise/assistant/enabled', $store);
-    }
-
-    /**
-     * @param Store|null $store
-     * @return bool
-     */
     public function isVisualsEnabled(?Store $store = null)
     {
         return (bool)$this->getStoreConfig('tweakwise/merchandising_builder/visuals/enabled', $store);

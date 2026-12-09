@@ -119,7 +119,8 @@ The product list is loaded via the merchandising builder only if the following c
 When the product list is loaded in such a manner the result will not be cacheable. This has consequences for server load keep this in mind.
     
 #### AI Shopping Assistant
-1) Enabled (store view scope, default No): show the Tweakwise AI Shopping Assistant on category and search pages (Luma).
+The Tweakwise AI Shopping Assistant is shown on category and search pages (Luma) when Tweakwise enables it for the page.
+There is no Magento setting: enabling or disabling the assistant is done in Tweakwise.
 
 The assistant is rendered as the first item of the layered navigation, above the selected filters and the filter list, like the
 [Tweakwise demoshop](https://demo.tweakwise.com/). Clicking the entry card replaces the filter list with the assistant panel;
@@ -133,9 +134,8 @@ Prerequisites in Tweakwise:
 - The AI assistant is enabled on the filter template that is used for the category/search page.
 - The Storefront AI context is configured for the instance.
 
-The assistant is only shown when this setting is enabled **and** the Tweakwise navigation response of the page reports the
-assistant as enabled (or reports a quota reason, in which case the composer is disabled with a quota message). It is not
-shown when Tweakwise does not handle the page (navigation/search disabled, non-anchor or CMS-only category, failed Tweakwise
+The assistant is only shown when the Tweakwise navigation response of the page reports the assistant as enabled (or
+reports a quota reason, in which case the composer is disabled with a quota message). It is not shown when Tweakwise does not handle the page (navigation/search disabled, non-anchor or CMS-only category, failed Tweakwise
 request). Because availability is read from the navigation response, it is cached together with the layered navigation.
 
 Behaviour:
@@ -156,7 +156,7 @@ Behaviour:
   (Tweakwise `navigation-search` with the category id), like the Tweakwise demoshop. The shopper stays on the category
   page and is not sent to the store wide search results page, so this also works when Tweakwise search is disabled.
   Filter links and the browser URL keep the search term, also with the "SEO path slug" URL strategy and without AJAX
-  filtering. A `q` parameter on category pages is only applied when the assistant is enabled. Category pages with a
+  filtering. A `q` parameter on category pages is always applied as a search within the category. Category pages with a
   search term get `NOINDEX` robots, so search terms do not create indexable copies of the category page.
 - Search banners: when the assistant searches within a category, the Tweakwise search banners for that term are shown
   on the category page (container top, list top and products top), like the Tweakwise demoshop. Normal category pages

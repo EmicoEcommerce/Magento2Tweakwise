@@ -111,7 +111,7 @@ class Assistant implements ArgumentInterface
      */
     private function getNavigationResponse(): ?ProductNavigationResponse
     {
-        if (!$this->config->isAssistantEnabled() || $this->config->getTweakwiseExceptionThrown()) {
+        if ($this->config->getTweakwiseExceptionThrown()) {
             return null;
         }
 

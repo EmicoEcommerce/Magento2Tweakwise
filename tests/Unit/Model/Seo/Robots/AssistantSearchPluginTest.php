@@ -22,7 +22,6 @@ class AssistantSearchPluginTest extends TestCase
     public function testAfterGetRobots(
         string $fullActionName,
         ?string $search,
-        bool $assistantEnabled,
         bool $layeredEnabled,
         string $robots,
         string $expected
@@ -31,7 +30,6 @@ class AssistantSearchPluginTest extends TestCase
         $request->method('getFullActionName')->willReturn($fullActionName);
         $request->method('getQuery')->with('q')->willReturn($search);
         $config = $this->createMock(Config::class);
-        $config->method('isAssistantEnabled')->willReturn($assistantEnabled);
         $config->method('isLayeredEnabled')->willReturn($layeredEnabled);
 
         $plugin = new AssistantSearchPlugin($request, $config);
@@ -45,14 +43,13 @@ class AssistantSearchPluginTest extends TestCase
     public function robotsProvider(): array
     {
         return [
-            'category search' => ['catalog_category_view', 'jackets', true, true, 'INDEX,FOLLOW', 'NOINDEX,FOLLOW'],
-            'keeps nofollow' => ['catalog_category_view', 'jackets', true, true, 'INDEX,NOFOLLOW', 'NOINDEX,NOFOLLOW'],
-            'already noindex' => ['catalog_category_view', 'jackets', true, true, 'NOINDEX,NOFOLLOW', 'NOINDEX,NOFOLLOW'],
-            'no search term' => ['catalog_category_view', null, true, true, 'INDEX,FOLLOW', 'INDEX,FOLLOW'],
-            'empty search term' => ['catalog_category_view', '  ', true, true, 'INDEX,FOLLOW', 'INDEX,FOLLOW'],
-            'assistant disabled' => ['catalog_category_view', 'jackets', false, true, 'INDEX,FOLLOW', 'INDEX,FOLLOW'],
-            'navigation disabled' => ['catalog_category_view', 'jackets', true, false, 'INDEX,FOLLOW', 'INDEX,FOLLOW'],
-            'search page' => ['catalogsearch_result_index', 'jackets', true, true, 'INDEX,FOLLOW', 'INDEX,FOLLOW'],
+            'category search' => ['catalog_category_view', 'jackets', true, 'INDEX,FOLLOW', 'NOINDEX,FOLLOW'],
+            'keeps nofollow' => ['catalog_category_view', 'jackets', true, 'INDEX,NOFOLLOW', 'NOINDEX,NOFOLLOW'],
+            'already noindex' => ['catalog_category_view', 'jackets', true, 'NOINDEX,NOFOLLOW', 'NOINDEX,NOFOLLOW'],
+            'no search term' => ['catalog_category_view', null, true, 'INDEX,FOLLOW', 'INDEX,FOLLOW'],
+            'empty search term' => ['catalog_category_view', '  ', true, 'INDEX,FOLLOW', 'INDEX,FOLLOW'],
+            'navigation disabled' => ['catalog_category_view', 'jackets', false, 'INDEX,FOLLOW', 'INDEX,FOLLOW'],
+            'search page' => ['catalogsearch_result_index', 'jackets', true, 'INDEX,FOLLOW', 'INDEX,FOLLOW'],
         ];
     }
 }

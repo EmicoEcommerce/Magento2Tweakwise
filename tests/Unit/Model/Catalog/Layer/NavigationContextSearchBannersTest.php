@@ -28,7 +28,6 @@ class NavigationContextSearchBannersTest extends Unit
     public function testShowSearchBanners(
         bool $searchEnabled,
         bool $searchBannersActive,
-        bool $assistantEnabled,
         bool $layeredEnabled,
         string $requestClass,
         bool $expected
@@ -36,7 +35,6 @@ class NavigationContextSearchBannersTest extends Unit
         $config = Mockery::mock(Config::class);
         $config->shouldReceive('isSearchEnabled')->andReturn($searchEnabled);
         $config->shouldReceive('isSearchBannersActive')->andReturn($searchBannersActive);
-        $config->shouldReceive('isAssistantEnabled')->andReturn($assistantEnabled);
         $config->shouldReceive('isLayeredEnabled')->andReturn($layeredEnabled);
 
         $requestFactory = Mockery::mock(RequestFactory::class);
@@ -61,18 +59,17 @@ class NavigationContextSearchBannersTest extends Unit
     public static function searchBannerCases(): array
     {
         return [
-            'search page, banners enabled' => [true, true, false, false, ProductSearchRequest::class, true],
-            'search page, banners disabled' => [true, false, true, true, ProductSearchRequest::class, false],
-            'native search page without Tweakwise search' => [false, false, true, true, ProductSearchRequest::class, false],
+            'search page, banners enabled' => [true, true, false, ProductSearchRequest::class, true],
+            'search page, banners disabled' => [true, false, true, ProductSearchRequest::class, false],
+            'native search page without Tweakwise search' => [false, false, true, ProductSearchRequest::class, false],
             'assistant category search without Tweakwise search' => [
-                false, false, true, true, ProductNavigationRequest::class, true
+                false, false, true, ProductNavigationRequest::class, true
             ],
-            'assistant category search, banners enabled' => [true, true, true, true, ProductNavigationRequest::class, true],
+            'assistant category search, banners enabled' => [true, true, true, ProductNavigationRequest::class, true],
             'assistant category search, banners disabled' => [
-                true, false, true, true, ProductNavigationRequest::class, false
+                true, false, true, ProductNavigationRequest::class, false
             ],
-            'category without assistant' => [true, true, false, true, ProductNavigationRequest::class, false],
-            'category without Tweakwise navigation' => [false, false, true, false, ProductNavigationRequest::class, false],
+            'category without Tweakwise navigation' => [false, false, false, ProductNavigationRequest::class, false],
         ];
     }
 }

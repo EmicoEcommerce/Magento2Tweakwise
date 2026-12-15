@@ -9,6 +9,7 @@ use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Serialize\Serializer\Json;
@@ -34,6 +35,7 @@ class Cache
      * @param TweakwiseConfig $config
      * @param DesignInterface $viewDesign
      * @param Json $jsonSerializer
+     * @param EncryptorInterface $encryptor
      */
     public function __construct(
         private readonly CacheInterface $cache,
@@ -41,7 +43,8 @@ class Cache
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly TweakwiseConfig $config,
         private readonly DesignInterface $viewDesign,
-        private readonly Json $jsonSerializer
+        private readonly Json $jsonSerializer,
+        private readonly EncryptorInterface $encryptor
     ) {
     }
 
@@ -155,6 +158,9 @@ class Cache
     }
 
     /**
+     * Keyed with the deployment crypt key, so a visitor cannot derive the cache key of another customer group
+     * and read its product card through the public product card endpoint.
+     *
      * @param string $itemId
      * @param int $storeId
      * @param int $customerGroupId
@@ -169,7 +175,9 @@ class Cache
         string $image = '',
         string $cardType = 'default',
     ): string {
-        return sha1($this->jsonSerializer->serialize([$itemId, $storeId, $customerGroupId, $image, $cardType]));
+        return $this->encryptor->hash(
+            $this->jsonSerializer->serialize([$itemId, $storeId, $customerGroupId, $image, $cardType])
+        );
     }
 
     /**

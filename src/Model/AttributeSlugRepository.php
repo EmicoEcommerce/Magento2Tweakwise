@@ -106,9 +106,16 @@ class AttributeSlugRepository implements AttributeSlugRepositoryInterface
                     /** @var AttributeSlug $existingSlug */
                     $existingSlug = $this->findBySlug($newSlug, $storeId);
 
-                    if ($existingSlug->getAttribute() === $attributeSlug->getAttribute()) {
-                        // Same attribute already owns this slug in this store; done.
-                        break;
+                    if (mb_strtolower((string)$existingSlug->getAttribute()) === $attribute) {
+                        $id = $attributeSlug->getData('id'); // @phpstan-ignore-line
+                        if ($id === null) {
+                            // A legacy mixed-case label can be missed by the attribute lookup.
+                            return $existingSlug;
+                        }
+
+                        if ((int)$id === (int)$existingSlug->getData('id')) {
+                            break;
+                        }
                     }
 
                     $counter++;

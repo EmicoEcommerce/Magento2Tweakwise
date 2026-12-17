@@ -28,7 +28,10 @@ use Tweakwise\Magento2Tweakwise\Model\Client\Type\FacetType\SettingsType;
 use Tweakwise\Magento2Tweakwise\Model\Config;
 use Magento\Catalog\Model\Layer;
 use Magento\Catalog\Model\Layer\Resolver;
+use Magento\Framework\App\Action\Redirect;
+use Magento\Framework\App\ActionFactory;
 use Magento\Framework\App\ActionInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http as MagentoHttpRequest;
 use Magento\Framework\Exception\NoSuchEntityException;
@@ -112,6 +115,11 @@ class PathSlugStrategy implements
     protected $skipMatchExtensions;
 
     /**
+     * @var ActionFactory
+     */
+    protected $actionFactory;
+
+    /**
      * Magento constructor.
      *
      * @param UrlModel $magentoUrl
@@ -125,6 +133,7 @@ class PathSlugStrategy implements
      * @param StrategyHelper $strategyHelper
      * @param RewriteResolverInterface[] $rewriteResolvers
      * @param array $skipMatchExtensions
+     * @param ActionFactory|null $actionFactory
      * @SuppressWarnings("PHPMD.ExcessiveParameterList")
      */
     public function __construct(
@@ -138,7 +147,8 @@ class PathSlugStrategy implements
         ScopeConfigInterface $scopeConfig,
         StrategyHelper $strategyHelper,
         array $rewriteResolvers,
-        array $skipMatchExtensions
+        array $skipMatchExtensions,
+        ?ActionFactory $actionFactory = null
     ) {
         $this->magentoUrl = $magentoUrl;
         $this->layerResolver = $layerResolver;
@@ -151,6 +161,7 @@ class PathSlugStrategy implements
         $this->rewriteResolvers = $rewriteResolvers;
         $this->skipMatchExtensions = $skipMatchExtensions;
         $this->strategyHelper = $strategyHelper;
+        $this->actionFactory = $actionFactory ?? ObjectManager::getInstance()->get(ActionFactory::class);
     }
 
     /**
@@ -533,8 +544,15 @@ class PathSlugStrategy implements
         }
 
         if ($rewrite->getRedirectType() === 301) {
-            $url = $this->magentoUrl->getDirectUrl($rewrite->getTargetPath() . $filterPath);
-            $request->setParam('tw_filter_redirect', $url);
+            $redirect = $this->actionFactory->create(Redirect::class);
+            // @phpstan-ignore-next-line
+            $redirect->getResponse()->setHttpResponseCode(301);
+            // @phpstan-ignore-next-line
+            $redirect->getResponse()->setRedirect(
+                $this->magentoUrl->getDirectUrl($rewrite->getTargetPath() . $filterPath)
+            );
+
+            return $redirect;
         }
 
         // Set the filter params part of the URL as a separate request param.

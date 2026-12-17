@@ -78,12 +78,11 @@ class ProductNavigationRequest extends Request
     }
 
     /**
-     * @param int $limit
+     * @param int|string $limit Number of products, or "all"
      * @return $this
      */
     public function setLimit($limit)
     {
-        // @phpstan-ignore-next-line
         if ($limit === 'all') {
             $limit = self::MAX_PRODUCTS;
         }

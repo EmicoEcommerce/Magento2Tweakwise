@@ -21,8 +21,10 @@ use Tweakwise\Magento2Tweakwise\Model\Client\Request\ProductNavigationRequest;
 use Tweakwise\Magento2Tweakwise\Model\Client\Request\ProductSearchRequest;
 use Tweakwise\Magento2Tweakwise\Model\Config as TweakwiseConfig;
 use Magento\Catalog\Api\Data\CategoryInterface;
+use Magento\Catalog\Helper\Product\ProductList as ProductListHelper;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Product\ProductList\ToolbarMemorizer;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\Request\Http as MagentoHttpRequest;
 use Magento\Framework\Stdlib\CookieManagerInterface;
 use Tweakwise\Magento2Tweakwise\Model\Catalog\Layer\Url;
@@ -100,6 +102,11 @@ class QueryParameterStrategy implements UrlInterface, FilterApplierInterface, Ca
     protected $layerUrl;
 
     /**
+     * @var ProductListHelper
+     */
+    private ProductListHelper $productListHelper;
+
+    /**
      * Magento constructor.
      *
      * @param UrlModel $url
@@ -110,6 +117,7 @@ class QueryParameterStrategy implements UrlInterface, FilterApplierInterface, Ca
      * @param Data $searchConfig
      * @param SerializerInterface $serializer
      * @param ToolbarMemorizer $toolbarMemorizer
+     * @param ProductListHelper|null $productListHelper
      */
     public function __construct(
         UrlModel $url,
@@ -119,13 +127,16 @@ class QueryParameterStrategy implements UrlInterface, FilterApplierInterface, Ca
         Url $layerUrl,
         private Data $searchConfig,
         private SerializerInterface $serializer,
-        private readonly ToolbarMemorizer $toolbarMemorizer
+        private readonly ToolbarMemorizer $toolbarMemorizer,
+        ?ProductListHelper $productListHelper = null
     ) {
         $this->url = $url;
         $this->strategyHelper = $strategyHelper;
         $this->cookieManager = $cookieManager;
         $this->tweakwiseConfig = $config;
         $this->layerUrl = $layerUrl;
+        $this->productListHelper = $productListHelper
+            ?? ObjectManager::getInstance()->get(ProductListHelper::class);
     }
 
     /**
@@ -550,12 +561,43 @@ class QueryParameterStrategy implements UrlInterface, FilterApplierInterface, Ca
     }
 
     /**
+     * Return the requested limit when it is one of the limits Magento offers for the current view mode
+     * (including "all" only when allowed), otherwise null so the configured default limit is kept.
+     *
+     * @see \Magento\Catalog\Block\Product\ProductList\Toolbar::getLimit()
      * @param MagentoHttpRequest $request
-     * @return int|null
+     * @return string|null
      */
     protected function getLimit(MagentoHttpRequest $request)
     {
-        return $request->getQuery(self::PARAM_LIMIT);
+        $limit = $request->getQuery(self::PARAM_LIMIT);
+        if (!is_string($limit) && !is_int($limit)) {
+            return null;
+        }
+
+        $availableLimits = $this->productListHelper->getAvailableLimit($this->getCurrentViewMode());
+
+        return isset($availableLimits[$limit]) ? (string) $limit : null;
+    }
+
+    /**
+     * @see \Magento\Catalog\Block\Product\ProductList\Toolbar::getCurrentMode()
+     * @return string
+     */
+    private function getCurrentViewMode(): string
+    {
+        $availableModes = $this->productListHelper->getAvailableViewMode();
+        if (empty($availableModes)) {
+            $availableModes = ['grid' => 'Grid'];
+        }
+
+        $mode = $this->toolbarMemorizer->getMode();
+
+        if (is_string($mode) && isset($availableModes[$mode])) {
+            return $mode;
+        }
+
+        return (string) $this->productListHelper->getDefaultViewMode($availableModes);
     }
 
     /**

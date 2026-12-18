@@ -24,6 +24,9 @@ use Magento\Catalog\Block\Product\Context as ProductContext;
 use Magento\Catalog\Block\Product\ListProduct;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Layer\Resolver;
+use Magento\Catalog\Model\ResourceModel\Product\Collection as ProductCollection;
+use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Data\Helper\PostHelper;
 use Magento\Framework\Url\Helper\Data;
 use Tweakwise\Magento2Tweakwise\ViewModel\LinkedProductListItem;
@@ -51,6 +54,11 @@ class Featured extends ListProduct
     protected $preparePostDataFactory;
 
     /**
+     * @var ProductCollectionFactory
+     */
+    private readonly ProductCollectionFactory $productCollectionFactory;
+
+    /**
      * Featured constructor.
      *
      * @param ProductContext $productContext
@@ -66,6 +74,7 @@ class Featured extends ListProduct
      * @param LinkedProductListItem $linkedProductListItemViewModel
      * @param RecommendationImpressionCollector $impressionCollector
      * @param array $data
+     * @param ProductCollectionFactory|null $productCollectionFactory
      * @internal param CategoryRepositoryInterface $categoryRepository
      * @internal param Data $urlHelper
      * @internal param RecommendationsContext $recommendationsContext
@@ -86,7 +95,8 @@ class Featured extends ListProduct
         private readonly Cache $cacheHelper,
         private readonly LinkedProductListItem $linkedProductListItemViewModel,
         private readonly RecommendationImpressionCollector $impressionCollector,
-        array $data = []
+        array $data = [],
+        ?ProductCollectionFactory $productCollectionFactory = null
     ) {
         parent::__construct(
             $productContext,
@@ -100,6 +110,9 @@ class Featured extends ListProduct
         $this->config = $config;
         $this->templateFinder = $templateFinder;
         $this->preparePostDataFactory = $preparePostDataFactory;
+        // Optional for backwards compatibility with classes that extend this block.
+        $this->productCollectionFactory = $productCollectionFactory
+            ?? ObjectManager::getInstance()->get(ProductCollectionFactory::class);
     }
 
     /**
@@ -218,16 +231,14 @@ class Featured extends ListProduct
     {
         if ($this->_productCollection === null) {
             if (!$this->checkRecommendationEnabled()) {
-                $this->_productCollection = parent::_getProductCollection()
-                    ->addFieldToFilter('entity_id', ['null' => true]);
+                $this->_productCollection = $this->createEmptyProductCollection();
             } else {
                 $this->configureRequest($this->recommendationsContext->getRequest());
 
                 try {
                     $this->_productCollection = $this->recommendationsContext->getCollection();
                 } catch (ApiException $e) {
-                    $this->_productCollection = parent::_getProductCollection()
-                        ->addFieldToFilter('entity_id', ['null' => true]);
+                    $this->_productCollection = $this->createEmptyProductCollection();
                     return $this->_productCollection;
                 }
 
@@ -238,6 +249,14 @@ class Featured extends ListProduct
         }
 
         return $this->_productCollection;
+    }
+
+    /**
+     * @return ProductCollection
+     */
+    private function createEmptyProductCollection(): ProductCollection
+    {
+        return $this->productCollectionFactory->create()->addFieldToFilter('entity_id', ['null' => true]);
     }
 
     /**
